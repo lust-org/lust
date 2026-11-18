@@ -32,6 +32,11 @@
 #      from its install cmoddir. REQUIRED for a library that links a
 #      dynamic dependency (see AGENTS.md); `ffi` libraries don't need it.
 #
+#      Optional `lib_skip` (default ''): set to the reason when the library
+#      can't be built here (an optional system dependency is missing, see
+#      libs/clang/meson.build). It is then left out with a message, or
+#      fails the configuration if it was asked for by `-D libs=...`.
+#
 # From these a loadable module `lust/<name>.so` and a static archive (for
 # the `lust` binary) are built. Each library only pulls in its own
 # dependencies, so using one never costs anything for the others.
@@ -91,8 +96,16 @@ foreach name : enabled_libs
   lib_kind = 'capi' # or 'ffi'
   lib_lua = [] # 'ffi': the Lua file binding the C functions, 'capi': optional Lua part
   lib_embed = true # link into `lust`
+  lib_skip = '' # why it can't be built, see above
   dir = name.replace('.', '/') # (libs/sys/env/ for sys.env)
   subdir(dir)
+  if lib_skip != ''
+    if name in requested
+      error('@0@: @1@'.format(name, lib_skip))
+    endif
+    message('@0@: left out, @1@'.format(name, lib_skip))
+    continue
+  endif
   if lib_kind not in ['capi', 'ffi']
     error('@0@: lib_kind must be "capi" or "ffi"'.format(name))
   endif

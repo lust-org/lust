@@ -21,6 +21,11 @@
    - a library with a dynamic dependency: write it as `ffi` with
      `ffi.load()`, or set `lib_embed = false` (`.so` only, loaded by
      `lust` on demand). `tests/test_startup.py` guards `lust`'s startup.
+     An optional dependency gets a `feature` option in
+     `meson_options.txt`; where it is missing (or disabled), the
+     library's `meson.build` sets `lib_skip` to the reason and the
+     library is left out with a message (an error if it was asked for
+     with `-D libs=...`). See `libs/clang/meson.build`.
    - a `capi` library may have a Lua part too (`lib_lua`, for code that
      reads better in Lua): its bytecode and its source are handed to the
      C code as `LUST_LUA_BC_H` and `LUST_LUA_SRC_H` to `#include`; load it
