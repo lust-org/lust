@@ -40,3 +40,20 @@ option(
     'load them), libraries with lib_embed = false are left out and the ' +
     'LuaJIT FFI cannot resolve C symbols',
 )
+
+option(
+  'clang',
+  type: 'feature',
+  value: 'auto',
+  description: 'Build lust.clang (needs libclang 17 or newer and its ' +
+    'headers). auto: left out if libclang is not found',
+)
+
+option(
+  'libclang_prefix',
+  type: 'string',
+  value: '',
+  description: 'Where libclang is installed (<prefix>/include/clang-c/Index.h, ' +
+    '<prefix>/lib/libclang.so). Empty: searched in /usr, /usr/local and the ' +
+    'versioned LLVM directories (/usr/lib/llvm-<n>, /usr/lib/llvm<n>)',
+)

@@ -63,6 +63,7 @@ all_libs = [
   'sys.signal',
   'sys.proc',
   'meta',
+  'clang',
 ]
 
 requested = get_option('libs')

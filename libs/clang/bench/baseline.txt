@@ -1,0 +1,12 @@
+# User space instructions per run of each benchmark, checked by
+# tests/test_bench.py (see there). Regenerate after an intended change:
+#   ./dev.py test --suite bench --test-args=--update
+# <flavour> <benchmark> <instructions>
+luajit parse.lua 66069785
+luajit tokens.lua 115648984
+luajit types.lua 79307917
+luajit visit.lua 117922156
+lust parse.lua 66061654
+lust tokens.lua 115916194
+lust types.lua 78986319
+lust visit.lua 118299623

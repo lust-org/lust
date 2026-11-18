@@ -44,22 +44,23 @@ Libraries come in two kinds (`lib_kind` in their `meson.build`):
 ## Dependencies
 
 External dependencies are either **dynamic** (a normal `dependency()`
-resolved through pkg-config; they stay shared libraries at runtime), or
-**static**, from `vendor/`. Nothing is ever downloaded at build time.
+resolved through pkg-config, or found by the library's `meson.build`;
+they stay shared libraries at runtime), or **static**, from `vendor/`.
+Nothing is ever downloaded at build time.
 
 ## Building
 
 Requirements: `meson`, `ninja`, a C compiler, `make`, `git` and
-`python3` (plus the dev files of dynamic dependencies, of
-which there are currently none). The tests also use a stock `luajit`
-and PUC `lua5.1` from PATH where installed (Arch: `luajit lua51`,
-Ubuntu: `luajit lua5.1`).
+`python3`, plus libclang 17 or newer and its headers for `lust.clang`
+(optional: without it that library is left out). The tests also use a
+stock `luajit` and PUC `lua5.1` from PATH where installed (Arch: `luajit
+lua51`, Ubuntu: `luajit lua5.1`).
 
 ```sh
 # Arch Linux
-sudo pacman -S --needed meson ninja gcc make git python
+sudo pacman -S --needed meson ninja gcc make git python clang
 # Ubuntu
-sudo apt install meson ninja-build gcc make git python3
+sudo apt install meson ninja-build gcc make git python3 libclang-dev
 
 git clone <this repo> && cd lust
 ./dev.py build            # everything
@@ -80,6 +81,11 @@ Meson options (`./dev.py build -D name=value`, see `meson_options.txt`):
 - `luajit_xcflags=...`: extra CFLAGS for the LuaJIT inside `lust`,
   e.g. `-DLUAJIT_ENABLE_LUA52COMPAT`.
 - `static=true`: link `lust` fully statically, see below.
+- `clang=enabled|disabled|auto`: build `lust.clang` (default `auto`: if
+  libclang is found). `libclang_prefix=...`: where it is installed
+  (`<prefix>/include/clang-c/Index.h`, `<prefix>/lib/libclang.so`), when
+  not in `/usr`, `/usr/local` or a versioned LLVM directory
+  (`/usr/lib/llvm-18`, `/usr/lib/llvm22`).
 
 ### A static `lust` with musl
 
@@ -113,7 +119,11 @@ build/src/lust -e 'print(require("lust.hash.xxh").xxh64("abc"))'
 build/src/lust examples/hash.lua
 build/src/lust examples/pcre2.lua
 build/src/lust examples/sys.lua    # all of lust.sys.*
+LUA_CPATH='build/libs/?.so;;' build/src/lust examples/clang.lua
 ```
+
+(`lust.clang` is not linked into `lust`, see above: `lust` looks for it
+in its install directory, or in `LUA_CPATH`.)
 
 ## Installing
 

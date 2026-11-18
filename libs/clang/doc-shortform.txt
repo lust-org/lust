@@ -1,0 +1,162 @@
+Conventions:
+  libclang's C interface: parses C (C++, Objective-C) into an AST of
+  cursors with types, comments and tokens. Kinds are named like the
+  enumerators of clang-c/Index.h without prefix ("StructDecl",
+  "MacroDefinition", "Pointer", "Record"). Positions (pos, start, stop)
+  are 1-based byte offsets in the file: source:sub(start, stop). Methods
+  return nil where clang has nothing (no definition, not a field, ...).
+  Cursors and types keep their tu alive; after tu:close() they raise
+
+parse(file [, args [, opts]]): tu | nil, err
+  Parses file. args: compiler arguments ({"-I", "inc", "-DX=1",
+  "-std=c11", "-fparse-all-comments" for comment() of all comments,
+  ...}). opts: unsaved ({[name] = contents}: files not read from disk,
+  file too); flags detailed_preprocessing (macro definitions, expansions
+  and inclusions as cursors), skip_function_bodies, incomplete,
+  keep_going, single_file_parse, include_attributed_types,
+  visit_implicit_attributes, ignore_non_errors_from_included_files,
+  retain_excluded_conditional_blocks. Errors in the source are no
+  failure: see tu:diagnostics()
+
+tu:cursor(): cursor
+  The root ("TranslationUnit"); its children are the top-level
+  declarations, those of all included files too
+
+tu:diagnostics(): {{severity, message, text, file, line, column, option, category}, ...}
+  severity: "ignored", "note", "warning", "error", "fatal"; text: as clang
+  prints it
+
+tu:includes(): {{file, depth, from, line, column}, ...}
+  Every included file and where (from file, line, column of the file
+  name in the #include; not for the main file, depth 0)
+
+tu:tokens([file]): {{kind, text, line, column, pos}, ...} | nil, err
+  All tokens of file (default: the main file); kind: "punctuation",
+  "keyword", "identifier", "literal", "comment"
+
+tu:skipped([file]): {{file, start, stop}, ...} | nil, err
+  Ranges the preprocessor skipped (#if 0 ...), of file or all files;
+  needs detailed_preprocessing
+
+tu:source([file]): str | nil, err
+  Contents of file (default: the main file) as clang read it
+
+tu:close()
+  Frees the AST now instead of when the tu is garbage
+
+cursor:kind(): str
+cursor:name(): str
+  Its spelling, "" for an anonymous one
+
+cursor:usr(): str
+  Unified Symbol Resolution, the same in every tu (nil if none)
+
+cursor:hash(): number
+cursor:type(): type
+cursor:location(["expansion" | "spelling"]): file, line, column, pos
+  Where it is (nil for builtins); spelling: within a macro definition
+  instead of where it is expanded (libclang 18 gives the expansion)
+
+cursor:range(): file, start, stop
+cursor:tokens(): {{kind, text, line, column, pos}, ...}
+cursor:ismainfile(): bool
+cursor:issystemheader(): bool
+cursor:children(): {cursor, ...}
+  The direct children
+
+cursor:visit(fn): broke
+  Calls fn(cursor, parent) for the children; fn returns nil or
+  "continue" (next sibling), "recurse" (into its children) or "break"
+  (stop, visit returns true). An error in fn ends the visit and is
+  raised
+
+cursor:parent(): cursor
+cursor:lexicalparent(): cursor
+  Semantic parent (a field's struct), lexical one (where it is written)
+
+cursor:definition(): cursor
+cursor:referenced(): cursor
+cursor:canonical(): cursor
+  Definition of a declaration, what a reference or expression refers
+  to, the first declaration
+
+cursor:isdefinition(): bool
+cursor:isanonymous(): bool
+cursor:isbitfield(): bool
+cursor:isvariadic(): bool
+cursor:isinline(): bool
+cursor:isfunctionlike(): bool
+  isfunctionlike: of a MacroDefinition
+
+cursor:bitwidth(): number
+cursor:offset(): number
+  Of a field: offset in its record, in bits
+
+cursor:value(): number
+  Of an EnumConstantDecl
+
+cursor:underlying(): type
+cursor:integertype(): type
+cursor:result(): type
+cursor:args(): {cursor, ...}
+  Of a TypedefDecl, EnumDecl, function; args: parameters
+
+cursor:storage(): str
+  "none", "extern", "static", "privateextern", "opencl", "auto",
+  "register"
+
+cursor:linkage(): str
+  "none", "internal", "unique", "external"
+
+cursor:comment(): str
+cursor:brief(): str
+  The raw comment attached to the declaration (doc comments, /** */ and
+  ///, unless -fparse-all-comments), its first paragraph without markup
+
+cursor:doc(): {kind, text, name, param, index, direction, args, children}
+  The comment parsed into a tree (Doxygen commands, HTML tags); kind:
+  "FullComment", "Paragraph", "Text", "BlockCommand", "ParamCommand",
+  "InlineCommand", ...
+
+cursor:evaluate(): number | str
+  Value of a constant expression or initializer (not of a macro)
+
+cursor:operator(): str [, "prefix" | "postfix"]
+  Of a BinaryOperator ("+", "<<=", ...), UnaryOperator ("-", "++", ...)
+
+cursor:includedfile(): str
+  Of an InclusionDirective
+
+type:kind(): str
+type:name(): str
+  Its spelling: "const struct point *"
+
+type:typedefname(): str
+type:canonical(): type
+  With all typedefs resolved
+
+type:pointee(): type
+type:element(): type
+type:count(): number
+  Of a pointer; an array or vector
+
+type:result(): type
+type:args(): {type, ...}
+type:isvariadic(): bool
+  Of a function type
+
+type:size(): number | nil, err
+type:align(): number | nil, err
+type:offsetof(field): number | nil, err
+  In bytes; offsetof in bits
+
+type:declaration(): cursor
+type:named(): type
+type:unqualified(): type
+  named: what an elaborated type ("struct s") names
+
+type:isconst(): bool
+type:isvolatile(): bool
+type:isrestrict(): bool
+type:fields(): {cursor, ...}
+  Of a record (struct, union)
