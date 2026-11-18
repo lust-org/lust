@@ -36,11 +36,13 @@ jobs:
               sudo apt-get update &&
               sudo apt-get install -y --no-install-recommends
               build-essential meson ninja-build python3 luajit lua5.1 git binutils
+              libclang-dev
           - name: Alpine (musl, dynamic)
             container: alpine:latest
             install: >-
               apk add --no-cache
               build-base meson ninja python3 luajit lua5.1 git binutils
+              clang-dev
     steps:
       # Before the checkout: without git, actions/checkout downloads a
       # tarball without history (see fetch-depth below).
@@ -58,7 +60,9 @@ jobs:
           # Container checkouts can belong to the host runner's UID.
           # checkout's temporary HOME does not persist its Git trust setting.
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          ./dev.py build
+          # (enabled: a missing libclang fails the build here, instead of
+          # quietly leaving lust.clang out)
+          ./dev.py build -D clang=enabled
 
       - name: Test
         run: ./dev.py test --print-errorlogs --no-suite bench
